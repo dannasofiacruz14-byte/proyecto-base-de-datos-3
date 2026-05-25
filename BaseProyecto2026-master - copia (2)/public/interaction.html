@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlowLab2 - Analítica e Interacciones</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        nav { background: #eee; padding: 10px; margin-bottom: 20px; }
+        .card { border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 5px; background-color: #f9f9f9; }
+        button { padding: 10px 15px; cursor: pointer; border: none; border-radius: 3px; font-weight: bold; }
+        .btn-click { background-color: #008CBA; color: white; }
+        .btn-etl { background-color: #e74c3c; color: white; font-size: 16px; width: 100%; padding: 15px; margin-top: 20px; }
+        .status { margin-top: 5px; font-size: 13px; color: #555; font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <h1>Gestión de Interacciones (Analítica NoSQL)</h1>
+    
+    <nav>
+        <strong>Menú de Navegación:</strong> | 
+        <a href="index.html">Usuarios</a> | 
+        <a href="doctor.html">Doctores</a> | 
+        <a href="content.html">Contenido</a> | 
+        <a href="interaction.html">Interacciones</a>
+    </nav>
+
+    <div style="background-color: #d4edda; color: #155724; padding: 10px; border-radius: 5px; margin-bottom: 20px;">
+        <strong>Estado de Sesión:</strong> <span id="sessionStatus">Detectando usuario...</span>
+    </div>
+
+    <section>
+        <h2>Simulador de Eventos de Usuario (Mandar a Firebase NoSQL)</h2>
+        <p>Haz clic en los elementos para simular que un usuario real está interactuando con la aplicación GlowLab. Cada clic genera analítica flexible en tiempo real.</p>
+
+        <div class="card">
+            <h3>Producto: Crema Hidratante Glow</h3>
+            <p>Categoría: Skincare | Calificación sugerida: 5 Estrellas</p>
+            <button class="btn-click" onclick="capturarInteraccion('Crema Hidratante Glow', 'click_producto', 'Usuario revisó ingredientes', 5, null)">Simular Clic</button>
+            <div class="status" id="status-crema"></div>
+        </div>
+
+        <div class="card">
+            <h3>Producto: Serum Vitamina C</h3>
+            <p>Categoría: Antiedad | Calificación sugerida: 4 Estrellas</p>
+            <button class="btn-click" onclick="capturarInteraccion('Serum Vitamina C', 'click_producto', 'Usuario vio video tutorial', 4, null)">Simular Clic</button>
+            <div class="status" id="status-serum"></div>
+        </div>
+
+        <div class="card">
+            <h3>Médico Consultor: Dr. Alejandro Mendoza (ID Relacional: 1)</h3>
+            <p>Especialidad: Dermatología Médica</p>
+            <button class="btn-click" style="background-color: #2ecc71; color: white;" onclick="capturarInteraccion('Perfil Dr. Alejandro', 'click_doctor', 'Agendando cita previa', 5, 1)">Simular Clic Perfil</button>
+            <div class="status" id="status-doctor"></div>
+        </div>
+    </section>
+
+    <hr style="margin-top: 40px;">
+
+    <section style="background-color: #fff3cd; border: 1px solid #ffeeba; padding: 20px; border-radius: 5px; margin-top: 30px;">
+        <h2 style="color: #856404; margin-top: 0;">Panel de Control Administrativo (Proceso ETL)</h2>
+        <p>Al presionar el siguiente botón, el sistema activará el proceso *ETL*. Extraerá toda la analítica masiva acumulada de Firebase NoSQL, transformará/limpiará las variables y las cargará permanentemente de forma estructurada en la base de datos MySQL.</p>
+        
+        <button class="btn-etl" id="etlBtn"> EJECUTAR MIGRACIÓN MASIVA (ETL) </button>
+        <h3 id="etlResult" style="margin-top: 15px; text-align: center; color: #2c3e50;"></h3>
+    </section>
+
+    <script>
+
+        const idUsuarioLogueado = sessionStorage.getItem('id_usuario_logueado');
+        const sessionStatus = document.getElementById('sessionStatus');
+
+        if (idUsuarioLogueado) {
+            sessionStatus.textContent = `Conectado como Usuario ID Relacional: ${idUsuarioLogueado}. (Tus clics se guardarán vinculados a tu ID)`;
+        } else {
+            sessionStatus.innerHTML =` Nadie se ha logueado. <span style="color:#c0392b; font-weight:bold;">Se simularán clics anónimos (ID: null)</span>. Te sugerimos ir a la pestaña de Usuarios e iniciar sesión para ver la magia de las llaves foráneas.`;
+        }
+
+
+        async function capturarInteraccion(producto, tipo, comentario, rating, idDoctor) {
+        
+            const user_id = sessionStorage.getItem('id_usuario_logueado');
+
+            const payload = {
+                users_id_user: user_id ? parseInt(user_id) : null,
+                doctors_id_doctors: idDoctor ? parseInt(idDoctor) : null,
+                product_name: producto,
+                type: tipo,
+                comment: comentario,
+                rating: rating
+            };
+
+            try {
+                const response = await fetch('/interaction', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert(` ¡Analítica enviada a Firebase NoSQL con éxito!\nID Documento en la nube: ${result.id_nosql}`);
+                } else {
+                    alert("Error al mandar a Firebase: " + result.error);
+                }
+            } catch (error) {
+                alert("Error de red. Asegúrate de tener prendido el servidor Node.js.");
+            }
+        }
+
+        document.getElementById('etlBtn').addEventListener('click', async () => {
+            const resultDisplay = document.getElementById('etlResult');
+            resultDisplay.textContent = "Procesando, extrayendo y migrando datos de la nube... ";
+            
+            try {
+                const response = await fetch('/interaction/etl', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    resultDisplay.innerHTML = `<span style="color: #27ae60;"> ${result.mensaje}</span><br><small style="font-size:14px; color:#555;">${result.detalles}</small>`;
+                    alert("¡Éxito total! Revisa ahora tu tabla 'interaction' en MySQL Workbench.");
+                } else {
+                    resultDisplay.textContent = " Error en la migración ETL: " + (result.error || "Fallo desconocido");
+                }
+            } catch (error) {
+                resultDisplay.textContent = " Error crítico al conectar con el endpoint del ETL.";
+                alert("Error de comunicación con el servidor backend.");
+            }
+        });
+    </script>
+</body>
+</html>

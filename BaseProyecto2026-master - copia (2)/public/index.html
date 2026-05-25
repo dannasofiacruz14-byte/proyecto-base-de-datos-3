@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlowLab2 - SQL Operations</title>
+</head>
+<body>
+    <h1>SQL Operations</h1>
+    <nav style="background: #eee; padding: 10px; margin-bottom: 20px;">
+        <strong>Menú de Navegación:</strong> | 
+        <a href="index.html">Usuarios</a> | 
+        <a href="doctor.html">Doctores</a> | 
+        <a href="content.html">Contenido</a> | 
+        <a href="interaction.html">Interacciones</a>
+    </nav>
+
+    <section>
+        <h2>User Operations (Register & Login)</h2>
+        <label>Name (Solo para registro):</label><br>
+        <input type="text" id="name"><br><br>
+
+        <label>Email:</label><br>
+        <input type="email" id="email"><br><br>
+
+        <label>Password:</label><br>
+        <input type="password" id="password"><br><br>
+
+        <button id="postBtn">Registrar Usuario</button>
+        <button id="loginBtn" style="background-color: #4CAF50; color: white;">Iniciar Sesión</button>
+    </section>
+
+    <hr>
+
+    <section>
+        <h2>Get One Entry</h2>
+        <label>User ID:</label><br>
+        <input type="number" id="idInput" placeholder="Ej: 1"><br><br>
+        <button id="getOneBtn">Buscar por ID</button>
+        <ul id="getOneResult"></ul>
+    </section>
+
+    <hr>
+
+    <section>
+        <h2>Get All Entries</h2>
+        <button id="getAllBtn">Get All</button>
+        <ul id="getAllResult"></ul>
+    </section>
+
+    <script>
+        const postBtn = document.getElementById('postBtn');
+        const loginBtn = document.getElementById('loginBtn');
+        const getOneBtn = document.getElementById('getOneBtn');
+        const getAllBtn = document.getElementById('getAllBtn');
+
+       
+        postBtn.addEventListener('click', async () => {
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!name || !email || !password) {
+                alert("Por favor, llena todos los campos para registrar");
+                return;
+            }
+
+            const userData = { name, email, password };
+
+            try {
+                const response = await fetch('/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(userData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert("¡Usuario creado con éxito usando hashing propio y salt!");
+                    document.getElementById('name').value = '';
+                    document.getElementById('email').value = '';
+                    document.getElementById('password').value = '';
+                } else {
+                    alert("Error: " + (result.error || "No se pudo crear"));
+                }
+            } catch (error) {
+                alert("Error de conexión con el servidor.");
+            }
+        });
+
+        
+        loginBtn.addEventListener('click', async () => {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!email || !password) {
+                alert("Ingresa email y contraseña para iniciar sesión");
+                return;
+            }
+
+            const loginData = { email, password };
+
+            try {
+                const response = await fetch('/users/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(loginData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(result.mensaje + " ID de Usuario: " + result.usuario.id_user);
+                   
+                    sessionStorage.setItem('id_usuario_logueado', result.usuario.id_user);
+                } else {
+                    alert("Error: " + (result.error || "Credenciales incorrectas"));
+                }
+            } catch (error) {
+                alert("Error de conexión al procesar el login.");
+            }
+        });
+
+       
+        getOneBtn.addEventListener('click', async () => {
+            const id = document.getElementById('idInput').value.trim();
+            const resultContainer = document.getElementById('getOneResult');
+            resultContainer.innerHTML = ""; 
+
+            if (!id) {
+                alert("Por favor, ingresa un ID");
+                return;
+            }
+
+            try {
+                const response = await fetch(`/users/${id}`);
+                const data = await response.json();
+
+                if (response.ok && !data.error) {
+                    const li = document.createElement('li');
+                    li.textContent = "ID: " + data.id_user + " - Nombre: " + data.name + " (" + data.email + ")";
+                    resultContainer.appendChild(li);
+                } else {
+                    const li = document.createElement('li');
+                    li.textContent = "Usuario no encontrado";
+                    resultContainer.appendChild(li);
+                }
+            } catch (error) {
+                alert("Error al conectar con el servidor.");
+            }
+        });
+
+       
+        getAllBtn.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/users');
+                const data = await response.json();
+                const list = document.getElementById('getAllResult');
+                
+                list.innerHTML = ""; 
+                data.forEach(user => {
+                    const li = document.createElement('li');
+                    li.textContent = "ID: " + user.id_user + " - Nombre: " + user.name + " (" + user.email + ")";
+                    list.appendChild(li);
+                });
+            } catch (error) {
+                alert("Error al obtener la lista de usuarios.");
+            }
+        });
+    </script>
+</body>
+</html>

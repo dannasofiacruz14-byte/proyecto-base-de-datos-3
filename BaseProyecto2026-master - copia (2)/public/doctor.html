@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>GlowLab - Doctores</title>
+</head>
+<body>
+    <h1>Gestión de Doctores</h1>
+    <nav><a href="index.html">Usuarios</a> | <a href="doctor.html">Doctores</a> | <a href="interaction.html">Interacciones</a></nav>
+    
+    <section>
+        <h2>Registrar Doctor</h2>
+        <input type="text" id="docName" placeholder="Nombre"><br>
+        <input type="text" id="docSpec" placeholder="Especialidad"><br>
+        <textarea id="docDesc" placeholder="Descripción"></textarea><br>
+        <button id="postDocBtn">Guardar</button>
+    </section>
+
+    <section>
+        <h2>Lista de Doctores</h2>
+        <button id="getAllDocsBtn">Ver Todos</button>
+        <ul id="docsResult"></ul>
+    </section>
+
+    <script src="js/doctor.js"></script>
+</body>
+</html>
